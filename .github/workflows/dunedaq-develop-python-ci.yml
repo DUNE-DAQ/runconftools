@@ -1,0 +1,39 @@
+name: Python Single-Package CI
+
+on:
+  push:
+    branches: 
+      - develop
+      - patch/*
+      - prep-release/*
+    paths-ignore:
+      - 'docs/**'
+      - '.github/**'
+  pull_request:
+    branches:
+      - develop
+      - patch/*
+      - prep-release/*
+
+  workflow_dispatch:
+    inputs:
+      caller_event_name:
+        type: string
+        default: 'schedule'
+        description: "Enter 'pull_request' (without quotes) to compare linting results to previous linting results."
+      target_branch:
+        type: string
+        default: ''
+        description: "Branch this change targets (e.g. develop, patch/*, etc.). Affects the release image and whether matching feature branches are cloned. Leave blank to use the current branch."
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.head_ref || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  python_develop_dispatch:
+    name: Run Tests
+    uses: DUNE-DAQ/.github/.github/workflows/dunedaq-develop-python-ci.yml@amogan/python_ci_workflow
+    with:
+      caller_event_name: ${{ inputs.caller_event_name || github.event_name }}
+      target_branch: ${{ inputs.target_branch || '' }}
